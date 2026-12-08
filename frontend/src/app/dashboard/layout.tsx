@@ -65,6 +65,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [user, isStoreSuccess, isStoreLoading, isStoreFetching, store, pathname, router]);
 
+  // Close the mobile navigation drawer after every route change
+  useEffect(() => {
+    setIsMobileOpen(false);
+  }, [pathname]);
+
   const handleToggleDesktopCollapse = () => {
     setIsDesktopCollapsed((prev) => {
       const next = !prev;

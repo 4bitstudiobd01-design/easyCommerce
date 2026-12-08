@@ -3,11 +3,18 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { useLoginMutation } from '../api/authApi';
 import { useDispatch } from 'react-redux';
-import { setCredentials } from '../slices/authSlice';
 import { useRouter } from 'next/navigation';
-import { User, Lock, Eye, EyeOff, ShieldCheck, Info } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useLoginMutation } from '../api/authApi';
+import { setCredentials } from '../slices/authSlice';
+import {
+  authErrorClass,
+  authInputClass,
+  authLabelClass,
+  authPrimaryButtonClass,
+  describeAuthError,
+} from './authFormStyles';
 
 export function LoginForm() {
   const [identifier, setIdentifier] = useState('');
@@ -25,9 +32,12 @@ export function LoginForm() {
     setErrorMsg('');
 
     const trimmedIdentifier = identifier.trim();
-
     if (!trimmedIdentifier) {
-      setErrorMsg('Please enter your email or phone number.');
+      setErrorMsg('Enter your email or phone number');
+      return;
+    }
+    if (!password) {
+      setErrorMsg('Enter your password');
       return;
     }
 
@@ -50,133 +60,95 @@ export function LoginForm() {
         localStorage.setItem('bitcommerce_active_store_id', response.store.id);
       }
 
-      toast.success('Signed in successfully.');
+      toast.success('Signed in');
 
       if (response.user?.role === 'SUPER_ADMIN') {
         router.replace('/admin');
       } else {
         router.replace('/dashboard');
       }
-    } catch (err: any) {
-      let message = 'Invalid credentials. Please try again.';
-      if (err?.status === 'FETCH_ERROR' || err?.error?.includes?.('Failed to fetch')) {
-        message = 'Unable to connect to server. Please ensure the backend server is running on port 5001.';
-      } else if (err?.data?.message) {
-        message = Array.isArray(err.data.message) ? err.data.message[0] : err.data.message;
-      } else if (err?.data?.errorSources?.[0]?.details) {
-        message = err.data.errorSources[0].details;
-      }
-      setErrorMsg(message);
-      toast.error(message);
+    } catch (err: unknown) {
+      // Shown inline above the fields, so no duplicate toast.
+      setErrorMsg(describeAuthError(err, 'That email, phone or password is not right. Try again.'));
     }
   };
 
   return (
-    <div className="w-full max-w-[560px] bg-white rounded-2xl border border-slate-100 shadow-xl shadow-slate-200/50 p-7 flex flex-col items-center">
+    <div className="w-full">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h2>
+      <p className="mt-1.5 text-sm text-slate-600">Use the email or phone number you registered with</p>
 
-      {/* Header */}
-      <h2 className="text-[24px] font-extrabold text-slate-900 tracking-tight mb-1.5">Welcome back!</h2>
-      <p className="text-[12.5px] font-medium text-slate-500 mb-6 text-center">Login to your BitCommerce merchant account</p>
-
-      {errorMsg && (
-        <div className="w-full mb-5 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs font-bold text-center">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="w-full space-y-4">
-
-        {/* Email Field */}
-        <div>
-          <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
-            Email or Phone
-          </label>
-          <div className="relative">
-            <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              required
-              autoComplete="username"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="Enter your email or phone number"
-              className="w-full pl-10 pr-4 h-10 border border-slate-200 rounded-xl text-slate-900 text-[13px] font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors"
-            />
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+        {errorMsg && (
+          <div role="alert" className={authErrorClass}>
+            {errorMsg}
           </div>
+        )}
+
+        <div>
+          <label htmlFor="login-identifier" className={authLabelClass}>
+            Email or phone
+          </label>
+          <input
+            id="login-identifier"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            value={identifier}
+            onChange={e => setIdentifier(e.target.value)}
+            placeholder="you@yourstore.com or 01XXXXXXXXX"
+            className={authInputClass}
+          />
         </div>
 
-        {/* Password Field */}
         <div>
-          <div className="flex justify-between items-center mb-1.5">
-            <label className="block text-[13px] font-bold text-slate-700">
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="login-password" className="text-sm font-medium text-slate-700">
               Password
             </label>
-            <Link href="/forgot-password" className="text-[12px] font-bold text-blue-600 hover:underline">
-              Forgot password?
+            <Link href="/forgot-password" className="text-sm text-blue-700 hover:underline">
+              Forgot password
             </Link>
           </div>
           <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
-              type={showPassword ? "text" : "password"}
-              required
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full pl-10 pr-10 h-10 border border-slate-200 rounded-xl text-slate-900 text-[13px] font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors"
+              onChange={e => setPassword(e.target.value)}
+              className={`${authInputClass} pr-10`}
             />
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+              onClick={() => setShowPassword(prev => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? (
+                <EyeOff aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Eye aria-hidden="true" className="h-4 w-4" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Remember Me */}
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 cursor-pointer group">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600 cursor-pointer"
-            />
-            <span className="text-[13px] font-bold text-slate-700 group-hover:text-slate-900 transition-colors">Remember me</span>
-          </label>
-          <div className="flex items-center gap-1 text-[12px] font-medium text-slate-500">
-            Keep me signed in
-            <Info className="w-3.5 h-3.5" />
-          </div>
-        </div>
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={e => setRememberMe(e.target.checked)}
+            className="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+          />
+          Keep me signed in for 30 days
+        </label>
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full h-10 mt-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-[13.5px] shadow-md shadow-blue-600/20 disabled:opacity-50 active:scale-[0.98]"
-        >
-          {isLoading ? (
-            <span>Authenticating...</span>
-          ) : (
-            <>
-              <Lock className="w-4 h-4" />
-              <span>Login</span>
-            </>
-          )}
+        <button type="submit" disabled={isLoading} className={authPrimaryButtonClass}>
+          {isLoading ? 'Signing in' : 'Sign in'}
         </button>
-
       </form>
-
-      {/* Security Badge */}
-      <div className="mt-5 flex items-center gap-2.5 text-[10.5px] font-medium text-slate-500 max-w-[280px] text-left">
-        <ShieldCheck className="w-5 h-5 shrink-0 text-slate-400" />
-        <p>Your data is protected with industry-standard security and encryption.</p>
-      </div>
-
     </div>
   );
 }

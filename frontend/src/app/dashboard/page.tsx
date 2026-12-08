@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useGetMyStoreQuery } from '@/features/tenant/api/tenantApi';
 import { useRouter } from 'next/navigation';
@@ -12,12 +12,31 @@ import { NeedsAttention } from '@/features/dashboard/components/home/NeedsAttent
 import { RecentOrdersTable } from '@/features/dashboard/components/home/RecentOrdersTable';
 import { LowStockList } from '@/features/dashboard/components/home/LowStockList';
 import { TopProductsList } from '@/features/dashboard/components/home/TopProductsList';
-import { SetupChecklist } from '@/features/dashboard/components/home/SetupChecklist';
-import { RevenueChart } from '@/features/analytics/components/RevenueChart';
+import { SalesOverviewChart } from '@/features/dashboard/components/home/SalesOverviewChart';
+import {
+  DEFAULT_DASHBOARD_RANGE,
+  DashboardRangeKey,
+  isDashboardRangeKey,
+} from '@/features/dashboard/components/home/dashboardRange';
+
+const RANGE_STORAGE_KEY = 'bitcommerce_dashboard_range';
 
 export default function DashboardOverviewPage() {
   const router = useRouter();
   const { data: store, refetch: refetchStore } = useGetMyStoreQuery();
+
+  // One reporting period drives every figure on the page.
+  const [range, setRange] = useState<DashboardRangeKey>(DEFAULT_DASHBOARD_RANGE);
+
+  useEffect(() => {
+    const saved = localStorage.getItem(RANGE_STORAGE_KEY);
+    if (isDashboardRangeKey(saved)) setRange(saved);
+  }, []);
+
+  const handleRangeChange = (next: DashboardRangeKey) => {
+    setRange(next);
+    localStorage.setItem(RANGE_STORAGE_KEY, next);
+  };
 
   // Handle theme payment redirects
   useEffect(() => {
@@ -30,7 +49,7 @@ export default function DashboardOverviewPage() {
             refetchStore();
           } catch (e) {}
         }
-        toast.success(`🎉 Payment Successful via SSLCommerz! Premium Theme unlocked and activated.`);
+        toast.success('Payment received via SSLCommerz. Your premium theme is unlocked and active.');
         window.history.replaceState({}, document.title, window.location.pathname);
         router.push('/dashboard/themes');
       } else if (themePayment === 'failed' || themePayment === 'cancelled') {
@@ -42,38 +61,27 @@ export default function DashboardOverviewPage() {
   }, [store, router, refetchStore]);
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* 1. Header Area */}
-      <DashboardHeaderTitle />
+    <div className="space-y-5 pb-8">
+      <DashboardHeaderTitle range={range} onRangeChange={handleRangeChange} />
 
-      {/* 2. New Merchant Setup Checklist */}
-      <SetupChecklist />
+      <KpiSection range={range} />
 
-      {/* 3. KPI Metrics (4 Cards) */}
-      <KpiSection />
-
-      {/* 4. Sales Overview & Needs Attention */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Revenue trend beside the things that need action today */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2">
-          <RevenueChart />
+          <SalesOverviewChart range={range} />
         </div>
-        <div className="lg:col-span-1">
+        <div className="flex flex-col gap-5">
           <NeedsAttention />
+          <TopProductsList range={range} />
         </div>
       </div>
 
-      {/* 5 & 6. Recent Orders and Inventory/Products stacked */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Side: Recent Orders (2/3 width) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <div className="lg:col-span-2">
           <RecentOrdersTable />
         </div>
-
-        {/* Right Side: Low Stock & Top Products (1/3 width, stacked) */}
-        <div className="lg:col-span-1 flex flex-col gap-6">
-          <LowStockList />
-          <TopProductsList />
-        </div>
+        <LowStockList />
       </div>
     </div>
   );

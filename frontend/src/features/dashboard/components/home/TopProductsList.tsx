@@ -1,88 +1,77 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { Package } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useGetAnalyticsOverviewQuery } from '@/features/analytics/api/analyticsApi';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { DashboardRangeKey, formatBDT, formatCount, getRangeOption, getRangeParams } from './dashboardRange';
 
-export function TopProductsList() {
-  const { data, isLoading } = useGetAnalyticsOverviewQuery();
+interface TopProductsListProps {
+  range: DashboardRangeKey;
+}
 
-  if (isLoading) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm h-full flex flex-col">
-        <div className="flex items-center justify-between mb-6">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-4 w-24" />
-        </div>
-        <div className="space-y-4">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Skeleton className="w-10 h-10 rounded-md" />
-                <Skeleton className="h-4 w-32" />
-              </div>
-              <Skeleton className="h-8 w-16" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+const MAX_ROWS = 3;
 
-  const topSellingProducts = data?.topSellingProducts || [];
+export function TopProductsList({ range }: TopProductsListProps) {
+  const params = useMemo(() => getRangeParams(range), [range]);
+  const { longLabel } = getRangeOption(range);
+  const { data, isLoading } = useGetAnalyticsOverviewQuery(params);
+
+  const products = (data?.topSellingProducts ?? []).slice(0, MAX_ROWS);
+  const topRevenue = products[0]?.totalRevenue || 1;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-sm h-full flex flex-col">
-      <div className="flex items-center justify-between p-6 pb-4">
-        <h3 className="text-[15px] font-bold text-slate-900">Top products</h3>
+    <section aria-labelledby="top-products-title" className="bg-white border border-slate-200 rounded-xl">
+      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <h2 id="top-products-title" className="text-sm font-semibold text-slate-900">
+          Top products
+        </h2>
         <Link
           href="/dashboard/products"
-          className="text-[13px] font-semibold text-blue-600 hover:text-blue-700"
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors focus:outline-none focus-visible:underline"
         >
-          View products
+          Products
+          <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
         </Link>
       </div>
 
-      {topSellingProducts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-6 text-center flex-1 px-6">
-          <div className="w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center mb-3">
-            <Package className="w-5 h-5 text-slate-400" />
-          </div>
-          <p className="text-sm font-bold text-slate-900 mb-1">No sales data</p>
-          <p className="text-xs text-slate-500">Products will appear here once sold.</p>
+      {isLoading ? (
+        <div className="px-5 pb-5 space-y-3">
+          {[0, 1, 2].map(i => (
+            <Skeleton key={i} className="h-8 w-full rounded-lg" />
+          ))}
         </div>
+      ) : products.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-slate-500">No products sold in the last {longLabel}.</p>
       ) : (
-        <div className="flex-1 flex flex-col px-6 pb-6">
-          <ul className="space-y-4">
-            {topSellingProducts.slice(0, 5).map((prod) => {
-              const soldCount = prod.totalQuantity || 0;
-
-              return (
-                <li key={prod.productId} className="flex items-center justify-between group">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 overflow-hidden border border-slate-200/50 group-hover:border-slate-300 transition-colors">
-                      <Package className="w-5 h-5 text-slate-400" strokeWidth={1.5} />
-                    </div>
-                    <p className="text-[13px] font-semibold text-slate-700 group-hover:text-slate-900 transition-colors line-clamp-1" title={prod.title}>
-                      {prod.title}
-                    </p>
-                  </div>
-                  <div className="shrink-0 flex flex-col text-right pl-3">
-                    <span className="text-[13px] font-bold text-slate-900">
-                      ৳{Number(prod.totalRevenue).toLocaleString()}
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-500 mt-0.5">
-                      {soldCount} sold
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <ol className="px-5 pb-4 space-y-3">
+          {products.map((product, index) => (
+            <li key={product.productId}>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm text-slate-900 truncate min-w-0" title={product.title}>
+                  <span className="text-slate-400 tabular-nums mr-2">{index + 1}</span>
+                  {product.title}
+                </p>
+                <p className="text-sm font-medium text-slate-900 tabular-nums shrink-0">
+                  {formatBDT(product.totalRevenue)}
+                </p>
+              </div>
+              <div className="mt-1.5 flex items-center gap-3">
+                <div className="flex-1 h-1 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-blue-600/70"
+                    style={{ width: `${Math.max(4, (product.totalRevenue / topRevenue) * 100)}%` }}
+                  />
+                </div>
+                <span className="text-xs text-slate-500 tabular-nums shrink-0">
+                  {formatCount(product.totalQuantity)} sold
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
       )}
-    </div>
+    </section>
   );
 }

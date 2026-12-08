@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { useGetAnalyticsOverviewQuery } from '../api/analyticsApi';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { ChevronDown, ArrowUpRight } from 'lucide-react';
+import { ChevronDown, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function RevenueChart() {
@@ -29,6 +29,10 @@ export function RevenueChart() {
   } = data || {};
 
   const displayTotal = totalSales || 0;
+  // Real period-over-period change from the API (no hardcoded figure).
+  const previousTotalSales = data?.previousTotals?.totalSales ?? 0;
+  const changePercent =
+    previousTotalSales > 0 ? Math.round(((displayTotal - previousTotalSales) / previousTotalSales) * 1000) / 10 : 0;
   
   // Format dates for X-Axis (e.g., "Jul 16")
   const chartData = dailyRevenueTrend.map(d => {
@@ -87,10 +91,18 @@ export function RevenueChart() {
             <span className="text-[28px] font-bold text-slate-900 tracking-tight">
               ৳{displayTotal.toLocaleString()}
             </span>
-            {hasData && (
-              <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[13px] font-semibold">
-                <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
-                18.4%
+            {hasData && previousTotalSales > 0 && (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[13px] font-semibold ${
+                  changePercent >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
+                }`}
+              >
+                {changePercent >= 0 ? (
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                ) : (
+                  <ArrowDownRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                )}
+                {Math.abs(changePercent)}%
               </span>
             )}
           </div>

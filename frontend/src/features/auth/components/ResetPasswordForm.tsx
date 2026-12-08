@@ -5,7 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useForgotPasswordMutation, useResetPasswordMutation } from '../api/authApi';
 import { useRouter } from 'next/navigation';
-import { Mail, Lock, KeyRound, Eye, EyeOff, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import {
+  authErrorClass,
+  authInputClass,
+  authLabelClass,
+  authPrimaryButtonClass,
+  describeAuthError,
+} from './authFormStyles';
 
 /** Matches the backend's 60s request cooldown (RequestPasswordResetService). */
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -87,25 +94,17 @@ export function ResetPasswordForm() {
   const handleResend = async () => {
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setErrorMsg('Enter your account email first.');
+      setErrorMsg('Enter the email address on your account first');
       return;
     }
 
     try {
       await forgotPassword({ email: trimmedEmail }).unwrap();
-      toast.success('A new reset code has been sent.');
+      toast.success('New code sent to your email');
       storeCooldownExpiry(trimmedEmail);
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
-    } catch (err: any) {
-      let message = 'Could not resend the code. Please try again.';
-      if (err?.status === 'FETCH_ERROR' || err?.error?.includes?.('Failed to fetch')) {
-        message = 'Unable to connect to server. Please ensure the backend server is running on port 5001.';
-      } else if (err?.data?.message) {
-        message = Array.isArray(err.data.message) ? err.data.message[0] : err.data.message;
-      } else if (err?.data?.errorSources?.[0]?.details) {
-        message = err.data.errorSources[0].details;
-      }
-      toast.error(message);
+    } catch (err: unknown) {
+      setErrorMsg(describeAuthError(err, 'We could not send a new code. Try again in a minute.'));
     }
   };
 
@@ -114,168 +113,136 @@ export function ResetPasswordForm() {
     setErrorMsg('');
 
     if (!/^\d{6}$/.test(otp)) {
-      setErrorMsg('Enter the 6-digit code we emailed you.');
+      setErrorMsg('Enter the 6-digit code from your email');
       return;
     }
     if (newPassword.length < 6 || newPassword.length > 72) {
-      setErrorMsg('Password must be between 6 and 72 characters.');
+      setErrorMsg('Use 6 to 72 characters for your new password');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
+      setErrorMsg('The two passwords do not match');
       return;
     }
 
     try {
       await resetPassword({ email: email.trim(), otp, newPassword }).unwrap();
 
-      toast.success('Password reset. Please log in.');
+      toast.success('Password changed. Sign in with your new password');
       router.push('/login');
-    } catch (err: any) {
-      let message = 'Something went wrong. Please try again.';
-      if (err?.status === 'FETCH_ERROR' || err?.error?.includes?.('Failed to fetch')) {
-        message = 'Unable to connect to server. Please ensure the backend server is running on port 5001.';
-      } else if (err?.data?.message) {
-        message = Array.isArray(err.data.message) ? err.data.message[0] : err.data.message;
-      } else if (err?.data?.errorSources?.[0]?.details) {
-        message = err.data.errorSources[0].details;
-      }
-      setErrorMsg(message);
-      toast.error(message);
+    } catch (err: unknown) {
+      setErrorMsg(describeAuthError(err, 'We could not reset your password. Check the code and try again.'));
     }
   };
 
   return (
-    <div className="w-full max-w-[420px] bg-white rounded-2xl border border-slate-100 shadow-xl shadow-slate-200/50 p-7 flex flex-col items-center">
-
-      {/* Header */}
-      <h2 className="text-[24px] font-extrabold text-slate-900 tracking-tight mb-1.5">Reset password</h2>
-      <p className="text-[12.5px] font-medium text-slate-500 mb-6 text-center">
-        Enter the code we emailed you and choose a new password.
+    <div className="w-full">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Choose a new password</h2>
+      <p className="mt-1.5 text-sm text-slate-600">
+        Enter the 6-digit code we emailed you. Changing your password signs you out on every device.
       </p>
 
-      {errorMsg && (
-        <div className="w-full mb-5 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs font-bold text-center">
-          {errorMsg}
-        </div>
-      )}
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+        {errorMsg && (
+          <div role="alert" className={authErrorClass}>
+            {errorMsg}
+          </div>
+        )}
 
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="w-full space-y-4">
-
-        {/* Email Field */}
         <div>
-          <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
+          <label htmlFor="reset-email" className={authLabelClass}>
             Email
           </label>
-          <div className="relative">
-            <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="email"
-              required
-              disabled={!!emailFromQuery}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your account email"
-              className="w-full pl-10 pr-4 h-10 border border-slate-200 rounded-xl text-slate-900 text-[13px] font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors disabled:bg-slate-50 disabled:text-slate-500"
-            />
-          </div>
+          <input
+            id="reset-email"
+            type="email"
+            autoComplete="email"
+            readOnly={!!emailFromQuery}
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="you@yourstore.com"
+            className={`${authInputClass} read-only:bg-slate-50 read-only:text-slate-600`}
+          />
         </div>
 
-        {/* OTP Field */}
         <div>
-          <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
-            Reset Code
-          </label>
-          <div className="relative">
-            <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              required
-              inputMode="numeric"
-              pattern="\d{6}"
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="6-digit code"
-              className="w-full pl-10 pr-4 h-10 border border-slate-200 rounded-xl text-slate-900 text-[13px] font-bold tracking-[0.3em] placeholder-slate-400 placeholder:tracking-normal placeholder:font-medium focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors"
-            />
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="reset-code" className="text-sm font-medium text-slate-700">
+              Reset code
+            </label>
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={isResending || resendCooldown > 0}
+              className="text-sm text-blue-700 tabular-nums hover:underline disabled:cursor-not-allowed disabled:text-slate-500 disabled:no-underline"
+            >
+              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : isResending ? 'Sending' : 'Resend code'}
+            </button>
           </div>
+          <input
+            id="reset-code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={otp}
+            onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder="000000"
+            className={`${authInputClass} font-mono text-base tracking-[0.4em] placeholder:tracking-[0.4em]`}
+          />
         </div>
 
-        {/* New Password Field */}
         <div>
-          <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
-            New Password
+          <label htmlFor="reset-new-password" className={authLabelClass}>
+            New password
           </label>
           <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
+              id="reset-new-password"
               type={showPassword ? 'text' : 'password'}
-              required
+              autoComplete="new-password"
+              aria-describedby="reset-password-hint"
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter your new password"
-              className="w-full pl-10 pr-10 h-10 border border-slate-200 rounded-xl text-slate-900 text-[13px] font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors"
+              onChange={e => setNewPassword(e.target.value)}
+              className={`${authInputClass} pr-10`}
             />
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+              onClick={() => setShowPassword(prev => !prev)}
+              aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
+              aria-pressed={showPassword}
+              className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? (
+                <EyeOff aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Eye aria-hidden="true" className="h-4 w-4" />
+              )}
             </button>
           </div>
+          <p id="reset-password-hint" className="mt-1.5 text-xs text-slate-500">
+            6 to 72 characters
+          </p>
         </div>
 
-        {/* Confirm Password Field */}
         <div>
-          <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
-            Confirm Password
+          <label htmlFor="reset-confirm-password" className={authLabelClass}>
+            Confirm new password
           </label>
-          <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type={showPassword ? 'text' : 'password'}
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter your new password"
-              className="w-full pl-10 pr-4 h-10 border border-slate-200 rounded-xl text-slate-900 text-[13px] font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors"
-            />
-          </div>
+          <input
+            id="reset-confirm-password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={e => setConfirmPassword(e.target.value)}
+            className={authInputClass}
+          />
         </div>
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full h-10 mt-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-[13.5px] shadow-md shadow-blue-600/20 disabled:opacity-50 active:scale-[0.98]"
-        >
-          {isLoading ? <span>Resetting password...</span> : <span>Reset Password</span>}
+        <button type="submit" disabled={isLoading} className={authPrimaryButtonClass}>
+          {isLoading ? 'Saving password' : 'Save new password'}
         </button>
-
       </form>
-
-      <div className="mt-5 flex items-center gap-1.5 text-[12.5px] font-medium text-slate-500">
-        <span>Didn&apos;t get a code?</span>
-        <button
-          type="button"
-          onClick={handleResend}
-          disabled={isResending || resendCooldown > 0}
-          className="inline-flex items-center gap-1 text-blue-600 font-bold hover:underline disabled:text-slate-400 disabled:no-underline disabled:cursor-not-allowed"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
-          {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : isResending ? 'Sending...' : 'Resend code'}
-        </button>
-      </div>
-
-      {/* Security Badge */}
-      <div className="flex items-center gap-2.5 text-[10.5px] font-medium text-slate-500 max-w-[280px] text-left mt-6">
-        <ShieldCheck className="w-5 h-5 shrink-0 text-slate-400" />
-        <p>Resetting your password signs you out of all other devices.</p>
-      </div>
-
     </div>
   );
 }

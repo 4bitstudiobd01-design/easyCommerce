@@ -2,141 +2,134 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ChevronRight, CheckCircle2, ShoppingBag, Package, Truck } from 'lucide-react';
-import { useGetMerchantOrdersQuery } from '@/features/order/api/orderApi';
+import { ChevronRight, CheckCircle2 } from 'lucide-react';
+import { useGetMerchantOrderKpisQuery } from '@/features/order/api/orderApi';
 import { useGetInventoryStocksQuery } from '@/features/inventory/api/inventoryApi';
-import { useGetMyStoreQuery } from '@/features/tenant/api/tenantApi';
+import { useGetCouriersDashboardQuery } from '@/features/logistics/api/logisticsApi';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { formatCount } from './dashboardRange';
+import { collectStockSignals } from './stockSignals';
+
+type Urgency = 'high' | 'medium';
+
+interface AttentionItem {
+  id: string;
+  title: string;
+  detail: string;
+  href: string;
+  urgency: Urgency;
+}
+
+const URGENCY_DOT: Record<Urgency, string> = {
+  high: 'bg-rose-500',
+  medium: 'bg-amber-500',
+};
 
 export function NeedsAttention() {
-  const { data: store, isLoading: isStoreLoading } = useGetMyStoreQuery();
-  const { data: response, isLoading: isOrdersLoading } = useGetMerchantOrdersQuery(undefined, { skip: !store });
-  const rawOrders = response?.data ?? response;
-  const orders = Array.isArray(rawOrders) ? rawOrders : [];
-  const { data: stocks = [], isLoading: isStocksLoading } = useGetInventoryStocksQuery(undefined, { skip: !store });
+  const { data: orderKpis, isLoading: isOrdersLoading } = useGetMerchantOrderKpisQuery();
+  const { data: stocks = [], isLoading: isStocksLoading } = useGetInventoryStocksQuery();
+  const { data: couriers, isLoading: isCouriersLoading } = useGetCouriersDashboardQuery();
 
-  const isLoading = isStoreLoading || isOrdersLoading || isStocksLoading;
+  const isLoading = isOrdersLoading || isStocksLoading || isCouriersLoading;
 
-  if (isLoading) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm h-full flex flex-col">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-[15px] font-bold text-slate-900">Needs attention</h3>
-        </div>
-        <div className="space-y-3">
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-16 w-full rounded-xl" />
-        </div>
-      </div>
-    );
-  }
+  const pendingOrders = orderKpis?.pendingConfirmation ?? orderKpis?.statusCounts?.PENDING ?? 0;
+  const readyToShip = orderKpis?.readyToShip ?? 0;
+  const stockSignals = collectStockSignals(stocks);
+  const outOfStock = stockSignals.filter(s => s.isOut).length;
+  const lowStock = stockSignals.length - outOfStock;
+  const connectedCouriers = couriers?.summary?.connected?.count ?? 0;
 
-  // 1. Orders awaiting confirmation
-  const pendingOrders = orders.filter(o => o.orderStatus === 'PENDING').length;
-
-  // 2. Products low in stock
-  const lowStockProducts = stocks.filter(s => s.isOutOfStock || s.isLowStock || (s.availableQuantity ?? s.quantityOnHand) <= s.reorderPoint).length;
-
-  // 3. Courier not connected
-  const hasCourier = Boolean(store?.steadfastApiKey || store?.pathaoClientId);
-
-  const attentionItems = [];
-
-  // For demo/development, if we want to ensure the UI shows up perfectly like the image when they have issues:
+  const items: AttentionItem[] = [];
   if (pendingOrders > 0) {
-    attentionItems.push({
-      id: 'pending_orders',
-      title: `${pendingOrders} orders awaiting confirmation`,
-      subtitle: 'Review and confirm pending orders',
-      actionLink: '/dashboard/orders?status=PENDING',
-      Icon: ShoppingBag,
-      colors: {
-        bg: 'bg-red-50/40 hover:bg-red-50',
-        border: 'border-red-100',
-        iconBg: 'bg-red-100/50',
-        iconColor: 'text-red-500',
-        chevron: 'text-slate-500 group-hover:text-slate-700'
-      }
+    items.push({
+      id: 'pending',
+      title: `${formatCount(pendingOrders)} ${pendingOrders === 1 ? 'order' : 'orders'} to confirm`,
+      detail: 'Customers are waiting for confirmation',
+      href: '/dashboard/orders?status=PENDING',
+      urgency: 'high',
+    });
+  }
+  if (readyToShip > 0) {
+    items.push({
+      id: 'ship',
+      title: `${formatCount(readyToShip)} ready to ship`,
+      detail: 'Book a courier pickup',
+      href: '/dashboard/orders',
+      urgency: 'medium',
+    });
+  }
+  if (outOfStock > 0) {
+    items.push({
+      id: 'out',
+      title: `${formatCount(outOfStock)} ${outOfStock === 1 ? 'product' : 'products'} out of stock`,
+      detail: 'Not purchasable on your storefront',
+      href: '/dashboard/inventory',
+      urgency: 'high',
+    });
+  }
+  if (lowStock > 0) {
+    items.push({
+      id: 'low',
+      title: `${formatCount(lowStock)} running low`,
+      detail: 'At or below the reorder point',
+      href: '/dashboard/inventory',
+      urgency: 'medium',
+    });
+  }
+  if (couriers && connectedCouriers === 0) {
+    items.push({
+      id: 'courier',
+      title: 'No courier connected',
+      detail: 'Connect Steadfast, Pathao, RedX or others',
+      href: '/dashboard/logistics',
+      urgency: 'medium',
     });
   }
 
-  if (lowStockProducts > 0) {
-    attentionItems.push({
-      id: 'low_stock',
-      title: `${lowStockProducts} products are low in stock`,
-      subtitle: 'Restock to avoid missing sales',
-      actionLink: '/dashboard/products',
-      Icon: Package,
-      colors: {
-        bg: 'bg-amber-50/40 hover:bg-amber-50',
-        border: 'border-amber-100/70',
-        iconBg: 'bg-amber-100/50',
-        iconColor: 'text-amber-500',
-        chevron: 'text-amber-500 group-hover:text-amber-600'
-      }
-    });
-  }
-
-  if (!hasCourier && store) {
-    attentionItems.push({
-      id: 'no_courier',
-      title: 'Courier is not connected',
-      subtitle: 'Connect a courier to start shipping',
-      actionLink: '/dashboard/settings',
-      Icon: Truck,
-      colors: {
-        bg: 'bg-orange-50/40 hover:bg-orange-50',
-        border: 'border-orange-100/70',
-        iconBg: 'bg-orange-100/50',
-        iconColor: 'text-orange-500',
-        chevron: 'text-orange-500 group-hover:text-orange-600'
-      }
-    });
-  }
-
-  // To exactly match the design even if data is 0 for demo purposes, uncomment this block or rely on seeded data.
-  // The user seeded data, so it should trigger naturally if there are pending orders etc.
-  
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm h-full flex flex-col">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[15px] font-bold text-slate-900">Needs attention</h3>
-        <Link href="/dashboard/orders" className="text-[13px] font-semibold text-blue-600 hover:text-blue-700">
-          View all
-        </Link>
+    <section aria-labelledby="attention-title" className="bg-white border border-slate-200 rounded-xl">
+      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <h2 id="attention-title" className="text-sm font-semibold text-slate-900">
+          Needs attention
+        </h2>
+        {!isLoading && items.length > 0 && (
+          <span className="text-xs font-medium text-slate-500 tabular-nums">{items.length} open</span>
+        )}
       </div>
 
-      {attentionItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center h-full flex-1">
-          <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
-            <CheckCircle2 className="w-6 h-6 text-emerald-600" />
-          </div>
-          <p className="text-sm font-bold text-slate-900">Everything looks good</p>
-          <p className="text-xs text-slate-500 mt-1 max-w-[200px]">Your store has no outstanding issues that need attention.</p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {attentionItems.map((item) => (
-            <Link 
-              key={item.id} 
-              href={item.actionLink}
-              className={`flex items-center justify-between p-3.5 rounded-xl border transition-colors group ${item.colors.bg} ${item.colors.border}`}
-            >
-              <div className="flex items-center gap-3.5">
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${item.colors.iconBg}`}>
-                  <item.Icon className={`w-4 h-4 ${item.colors.iconColor}`} />
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[13px] font-bold text-slate-800 tracking-tight">{item.title}</span>
-                  <span className="text-[12px] text-slate-500 font-medium">{item.subtitle}</span>
-                </div>
-              </div>
-              <ChevronRight className={`w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${item.colors.chevron}`} />
-            </Link>
+      {isLoading ? (
+        <div className="px-5 pb-5 space-y-3">
+          {[0, 1, 2].map(i => (
+            <Skeleton key={i} className="h-10 w-full rounded-lg" />
           ))}
         </div>
+      ) : items.length === 0 ? (
+        <div className="flex items-center gap-3 px-5 pb-5">
+          <CheckCircle2 aria-hidden="true" className="w-5 h-5 text-emerald-600 shrink-0" />
+          <p className="text-sm text-slate-600">You&apos;re all caught up. Nothing needs action right now.</p>
+        </div>
+      ) : (
+        <ul className="pb-2">
+          {items.map(item => (
+            <li key={item.id}>
+              <Link
+                href={item.href}
+                className="group flex items-center gap-3 px-5 py-2.5 transition-colors duration-150 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+              >
+                <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${URGENCY_DOT[item.urgency]}`} />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium text-slate-900 truncate">{item.title}</span>
+                  <span className="block text-xs text-slate-500 truncate">{item.detail}</span>
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="w-4 h-4 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-slate-600 motion-reduce:transition-none"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

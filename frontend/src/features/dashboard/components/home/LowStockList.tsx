@@ -2,93 +2,70 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { PackageMinus, Package } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useGetInventoryStocksQuery } from '@/features/inventory/api/inventoryApi';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { collectStockSignals } from './stockSignals';
+import { formatCount } from './dashboardRange';
+
+const MAX_ROWS = 5;
 
 export function LowStockList() {
   const { data: stocks = [], isLoading } = useGetInventoryStocksQuery();
-
-  if (isLoading) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm h-full flex flex-col">
-        <div className="flex items-center justify-between mb-6">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-4 w-24" />
-        </div>
-        <div className="space-y-4">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Skeleton className="w-10 h-10 rounded-md" />
-                <Skeleton className="h-4 w-32" />
-              </div>
-              <Skeleton className="h-4 w-12" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  const lowStockItems = stocks
-    .filter((s) => s.isOutOfStock || s.isLowStock || (s.availableQuantity ?? s.quantityOnHand) <= s.reorderPoint)
-    .sort((a, b) => (a.availableQuantity ?? a.quantityOnHand) - (b.availableQuantity ?? b.quantityOnHand))
-    .slice(0, 5);
+  const signals = collectStockSignals(stocks);
+  const rows = signals.slice(0, MAX_ROWS);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-sm h-full flex flex-col">
-      <div className="flex items-center justify-between p-6 pb-4">
-        <h3 className="text-[15px] font-bold text-slate-900">Low stock</h3>
+    <section aria-labelledby="low-stock-title" className="bg-white border border-slate-200 rounded-xl">
+      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <h2 id="low-stock-title" className="text-sm font-semibold text-slate-900">
+          Low stock
+        </h2>
         <Link
           href="/dashboard/inventory"
-          className="text-[13px] font-semibold text-blue-600 hover:text-blue-700"
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors focus:outline-none focus-visible:underline"
         >
-          View inventory
+          Inventory
+          <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
         </Link>
       </div>
 
-      {lowStockItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-6 text-center flex-1 px-6">
-          <div className="w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center mb-3">
-            <PackageMinus className="w-5 h-5 text-slate-400" />
-          </div>
-          <p className="text-sm font-bold text-slate-900 mb-1">Inventory is healthy</p>
-          <p className="text-xs text-slate-500">No products are running low.</p>
+      {isLoading ? (
+        <div className="px-5 pb-5 space-y-3">
+          {[0, 1, 2, 3].map(i => (
+            <Skeleton key={i} className="h-8 w-full rounded-lg" />
+          ))}
         </div>
+      ) : rows.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-slate-500">Every product is above its reorder point.</p>
       ) : (
-        <div className="flex-1 flex flex-col px-6 pb-6">
-          <ul className="space-y-4">
-            {lowStockItems.map((item) => {
-              const stock = item.availableQuantity ?? item.quantityOnHand;
-              const isCriticallyLow = stock <= 3;
-              const imageUrl = (item as any).productImageUrl || (item as any).imageUrl; // fallback to any available image property
-
-              return (
-                <li key={item.id} className="flex items-center justify-between group">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 overflow-hidden border border-slate-200/50 group-hover:border-slate-300 transition-colors">
-                      {imageUrl ? (
-                        <img src={imageUrl} alt={item.productTitle} className="w-full h-full object-cover" />
-                      ) : (
-                        <Package className="w-5 h-5 text-slate-400" strokeWidth={1.5} />
-                      )}
-                    </div>
-                    <p className="text-[13px] font-semibold text-slate-700 group-hover:text-slate-900 transition-colors line-clamp-1" title={item.productTitle}>
-                      {item.productTitle}
-                    </p>
-                  </div>
-                  <div className="shrink-0 pl-3">
-                    <span className={`text-[13px] font-bold ${isCriticallyLow ? 'text-red-600' : 'text-orange-500'}`}>
-                      {stock} left
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
+        <>
+          <ul className="divide-y divide-slate-100">
+            {rows.map(item => (
+              <li key={item.key} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm text-slate-900 truncate" title={item.title}>
+                    {item.title}
+                  </p>
+                  {item.sku && <p className="text-xs text-slate-500 truncate">SKU {item.sku}</p>}
+                </div>
+                {item.isOut ? (
+                  <span className="shrink-0 text-xs font-semibold text-rose-700">Out of stock</span>
+                ) : (
+                  <span className="shrink-0 text-xs font-semibold text-amber-700 tabular-nums">
+                    {formatCount(item.available)} left
+                  </span>
+                )}
+              </li>
+            ))}
           </ul>
-        </div>
+          {signals.length > MAX_ROWS && (
+            <p className="px-5 py-3 text-xs text-slate-500 border-t border-slate-100">
+              +{signals.length - MAX_ROWS} more below reorder point
+            </p>
+          )}
+        </>
       )}
-    </div>
+    </section>
   );
 }
