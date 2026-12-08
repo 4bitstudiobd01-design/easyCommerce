@@ -42,8 +42,8 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Reset your password</h2>
-      <p className="mt-1.5 text-sm text-slate-600">
+      <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Reset your password</h2>
+      <p className="mt-2 text-sm text-slate-600">
         We will email you a 6-digit code. It works for 10 minutes.
       </p>
 

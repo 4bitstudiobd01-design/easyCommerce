@@ -1,3 +1,4 @@
+import { Reveal } from './Reveal';
 import Link from 'next/link';
 import { Check, ArrowRight } from 'lucide-react';
 
@@ -60,95 +61,83 @@ export async function Pricing() {
   const popularIndex = plans.length === 3 ? 1 : -1;
 
   return (
-    <section id="pricing" className="py-20 px-6 bg-slate-50/60 scroll-mt-16">
-      <div className="max-w-7xl mx-auto space-y-12">
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
-            Fair BDT Pricing
-          </span>
-          <h2 className="text-4xl font-extrabold text-slate-900 tracking-tight">
-            Start Free, Upgrade When You Grow
+    <section id="pricing" className="scroll-mt-16 bg-slate-50 px-6 py-20 lg:py-24">
+      <div className="mx-auto max-w-6xl">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-medium text-blue-600">Pricing</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+            Start free, upgrade when you grow
           </h2>
-          <p className="text-slate-600 text-base">
-            No hidden fees. Every plan includes full checkout, courier booking, and inventory tools.
+          <p className="mt-5 text-lg leading-relaxed text-slate-600">
+            Prices in taka. Every plan includes checkout, courier booking and inventory.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+        <div className="mt-16 grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
           {plans.map((plan, index) => {
             const isPopular = index === popularIndex;
             const isFree = Number(plan.monthlyPriceBdt) <= 0;
 
             return (
-              <div
+              <Reveal
                 key={plan.id}
-                className={`solid-card p-8 rounded-2xl flex flex-col justify-between relative ${
-                  isPopular ? 'border-2 border-blue-600 shadow-xl' : ''
+                delay={index * 100}
+                className={`relative flex flex-col rounded-3xl bg-white p-6 sm:p-8 ${
+                  isPopular
+                    ? 'shadow-[0_32px_64px_-24px_rgba(37,99,235,0.45)] ring-2 ring-blue-600'
+                    : 'border border-slate-200 shadow-sm'
                 }`}
               >
-                {isPopular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[11px] font-extrabold uppercase px-3 py-1 rounded-full shadow-md">
-                    Most Popular
-                  </div>
-                )}
-
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900">{plan.name}</h3>
-                    <p className="text-xs text-slate-500 mt-1">{plan.description}</p>
-                  </div>
-
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold text-slate-900">
-                      {formatPrice(plan.monthlyPriceBdt)}
+                <div className="flex items-center justify-between gap-4">
+                  <h3 className="text-lg font-semibold text-slate-900">{plan.name}</h3>
+                  {isPopular && (
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
+                      Recommended
                     </span>
-                    <span className="text-sm font-semibold text-slate-500">
-                      {isFree ? '/forever' : '/month'}
-                    </span>
-                  </div>
-
-                  <ul className="space-y-3 pt-2">
-                    {[...limitBullets(plan), ...plan.features].map((feat) => (
-                      <li
-                        key={feat}
-                        className="flex items-center gap-3 text-xs text-slate-700 font-medium"
-                      >
-                        <div className="p-1 bg-blue-50 rounded-full text-blue-600">
-                          <Check className="w-3.5 h-3.5" />
-                        </div>
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  )}
                 </div>
+                <p className="mt-2 text-sm leading-relaxed text-slate-500">{plan.description}</p>
 
-                <div className="pt-8">
-                  <Link
-                    // Every plan starts with signup: this section is seen by
-                    // logged-out visitors, so linking to billing settings would
-                    // bounce them through the auth redirect instead.
-                    href="/register"
-                    className={`w-full py-3.5 px-4 font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors shadow-md ${
-                      isPopular
-                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
-                        : 'bg-slate-900 hover:bg-slate-800 text-white'
-                    }`}
-                  >
-                    <span>{isFree ? 'Start For Free' : `Start with ${plan.name}`}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
+                <p className="mt-6 flex items-baseline gap-1">
+                  <span className="text-4xl font-semibold tabular-nums tracking-tight text-slate-900">
+                    {formatPrice(plan.monthlyPriceBdt)}
+                  </span>
+                  <span className="text-sm text-slate-500">{isFree ? 'forever' : 'per month'}</span>
+                </p>
+
+                <Link
+                  // Every plan starts with signup: this section is seen by
+                  // logged-out visitors, so linking to billing settings would
+                  // bounce them through the auth redirect instead.
+                  href="/register"
+                  className={`mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+                    isPopular
+                      ? 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'border border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  {isFree ? 'Start for free' : `Choose ${plan.name}`}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+
+                <ul className="mt-8 space-y-3 border-t border-slate-100 pt-6">
+                  {[...limitBullets(plan), ...plan.features].map((feat) => (
+                    <li key={feat} className="flex items-start gap-3 text-sm text-slate-700">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" strokeWidth={2.25} aria-hidden="true" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
             );
           })}
         </div>
 
-        <p className="text-center text-xs text-slate-400 font-medium">
+        <p className="mt-10 text-center text-sm text-slate-500">
           Already have a store?{' '}
-          <Link href="/dashboard/settings/billing" className="text-blue-600 font-bold hover:underline">
-            Manage your plan from your dashboard
+          <Link href="/dashboard/settings/billing" className="font-medium text-blue-700 hover:underline">
+            Manage your plan from the dashboard
           </Link>
-          .
         </p>
       </div>
     </section>

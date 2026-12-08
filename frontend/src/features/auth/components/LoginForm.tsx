@@ -75,8 +75,8 @@ export function LoginForm() {
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h2>
-      <p className="mt-1.5 text-sm text-slate-600">Use the email or phone number you registered with</p>
+      <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Sign in to your store</h2>
+      <p className="mt-2 text-sm text-slate-600">Use the email or phone number you registered with</p>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
         {errorMsg && (
@@ -124,7 +124,7 @@ export function LoginForm() {
               onClick={() => setShowPassword(prev => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
-              className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               {showPassword ? (
                 <EyeOff aria-hidden="true" className="h-4 w-4" />

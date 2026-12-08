@@ -1,359 +1,256 @@
-'use client';
-
-import React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Play,
-  CheckCircle2,
-  TrendingUp,
-  ShoppingBag,
-  Package,
-  Users,
+  BarChart3,
   Boxes,
+  CheckCircle2,
   CreditCard,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
   Truck,
-  Megaphone,
-  BarChart2,
-  Tag,
-  Settings,
-  ExternalLink,
-  Bell,
-  Search,
-  ChevronDown,
-  Layers,
-  Heart,
+  Users,
 } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 
-const HERO_CHART_DATA = [
-  { day: 'Jul 15', val: 28000 },
-  { day: 'Jul 22', val: 42000 },
-  { day: 'Jul 29', val: 56000 },
-  { day: 'Aug 5', val: 48000 },
-  { day: 'Aug 12', val: 78000 },
+type CourierState = 'Delivered' | 'In transit' | 'Booked' | 'Not booked';
+
+interface PreviewOrder {
+  id: string;
+  customer: string;
+  area: string;
+  amount: string;
+  paymentLabel: string;
+  paid: boolean;
+  courier: string;
+  courierState: CourierState;
+}
+
+// Illustrative rows for the product preview. Courier and payment names are the
+// integrations the platform actually ships (SSLCommerz, Steadfast, Pathao, RedX, CarryBee).
+const PREVIEW_ORDERS: PreviewOrder[] = [
+  { id: '#1048', customer: 'Nusrat Jahan', area: 'Mirpur, Dhaka', amount: '৳1,850', paymentLabel: 'bKash', paid: true, courier: 'Steadfast', courierState: 'In transit' },
+  { id: '#1047', customer: 'Tanvir Ahmed', area: 'Agrabad, Chattogram', amount: '৳3,200', paymentLabel: 'COD', paid: false, courier: 'Pathao', courierState: 'Booked' },
+  { id: '#1046', customer: 'Farzana Akter', area: 'Zindabazar, Sylhet', amount: '৳2,450', paymentLabel: 'Nagad', paid: true, courier: 'RedX', courierState: 'Delivered' },
+  { id: '#1045', customer: 'Rakib Hasan', area: 'Uttara, Dhaka', amount: '৳1,250', paymentLabel: 'COD', paid: false, courier: '—', courierState: 'Not booked' },
+  { id: '#1044', customer: 'Sadia Islam', area: 'Shaheb Bazar, Rajshahi', amount: '৳4,100', paymentLabel: 'Card', paid: true, courier: 'CarryBee', courierState: 'Delivered' },
 ];
+
+const COURIER_BADGE: Record<CourierState, string> = {
+  Delivered: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+  'In transit': 'bg-blue-50 text-blue-700 ring-blue-600/20',
+  Booked: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  'Not booked': 'bg-amber-50 text-amber-800 ring-amber-600/20',
+};
+
+const SIDEBAR = [
+  { label: 'Dashboard', icon: LayoutDashboard },
+  { label: 'Orders', icon: ShoppingBag, active: true },
+  { label: 'Products', icon: Package },
+  { label: 'Inventory', icon: Boxes },
+  { label: 'Customers', icon: Users },
+  { label: 'Couriers', icon: Truck },
+  { label: 'Payments', icon: CreditCard },
+  { label: 'Reports', icon: BarChart3 },
+];
+
+function ProductPreview() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_40px_80px_-32px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/5">
+      <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" aria-hidden="true" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" aria-hidden="true" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" aria-hidden="true" />
+        <span className="mx-auto truncate rounded-md bg-white px-3 py-1 font-mono text-xs text-slate-400 ring-1 ring-slate-200">
+          urbanstyle.bitcommerce.app/dashboard/orders
+        </span>
+      </div>
+
+      <div className="flex">
+        <aside className="hidden w-48 shrink-0 border-r border-slate-100 bg-slate-50/60 p-3 md:block">
+          <div className="flex items-center gap-2 px-2 pb-4 pt-1">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600 text-white">
+              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <span className="text-sm font-semibold text-slate-900">Urban Style</span>
+          </div>
+          <ul className="space-y-0.5">
+            {SIDEBAR.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li
+                  key={item.label}
+                  className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm ${
+                    item.active ? 'bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${item.active ? 'text-blue-600' : ''}`} strokeWidth={1.75} aria-hidden="true" />
+                  {item.label}
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        <div className="min-w-0 flex-1 p-5 text-left sm:p-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="text-base font-semibold text-slate-900">Orders</p>
+            <p className="text-xs text-slate-500">Today</p>
+          </div>
+
+          <dl className="mt-4 grid grid-cols-3 gap-3">
+            {[
+              { label: 'New orders', value: '38' },
+              { label: 'To book', value: '6' },
+              { label: 'COD to collect', value: '৳24,600' },
+            ].map((kpi) => (
+              <div key={kpi.label} className="rounded-xl border border-slate-200 p-3 sm:p-4">
+                <dt className="text-xs text-slate-500">{kpi.label}</dt>
+                <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900 sm:text-xl">{kpi.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <table className="mt-5 w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 text-xs text-slate-500">
+                <th scope="col" className="pb-2 font-medium">Order</th>
+                <th scope="col" className="hidden pb-2 font-medium sm:table-cell">Payment</th>
+                <th scope="col" className="pb-2 font-medium">Courier</th>
+                <th scope="col" className="pb-2 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PREVIEW_ORDERS.map((order) => (
+                <tr key={order.id} className="border-b border-slate-100 last:border-0">
+                  <td className="py-3 pr-3">
+                    <p className="font-medium text-slate-900">
+                      <span className="font-mono text-xs text-slate-400">{order.id}</span> {order.customer}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">{order.area}</p>
+                  </td>
+                  <td className="hidden py-3 pr-3 sm:table-cell">
+                    <span className="text-slate-700">{order.paymentLabel}</span>
+                    <span className="ml-1.5 text-xs text-slate-400">{order.paid ? 'Paid' : 'On delivery'}</span>
+                  </td>
+                  <td className="py-3 pr-3">
+                    <p className="text-slate-700">{order.courier}</p>
+                    <span
+                      className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${COURIER_BADGE[order.courierState]}`}
+                    >
+                      {order.courierState}
+                    </span>
+                  </td>
+                  <td className="py-3 text-right font-medium tabular-nums text-slate-900">{order.amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FloatingNotice({
+  title,
+  detail,
+  icon: Icon,
+  tone,
+  className,
+}: {
+  title: string;
+  detail: string;
+  icon: typeof CheckCircle2;
+  tone: string;
+  className: string;
+}) {
+  return (
+    <div
+      className={`absolute z-10 hidden w-72 items-start gap-3 rounded-xl border border-white/60 bg-white/80 p-4 text-left shadow-[0_20px_40px_-16px_rgba(15,23,42,0.3)] ring-1 ring-slate-900/5 backdrop-blur-md lg:flex ${className}`}
+      aria-hidden="true"
+    >
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone}`}>
+        <Icon className="h-4 w-4" />
+      </span>
+      <div>
+        <p className="text-sm font-medium text-slate-900">{title}</p>
+        <p className="mt-0.5 text-xs text-slate-500">{detail}</p>
+      </div>
+    </div>
+  );
+}
 
 export function Hero() {
   return (
-    <section className="relative pt-8 pb-16 md:pt-12 md:pb-20 px-4 sm:px-6 bg-gradient-to-b from-white via-slate-50/40 to-white overflow-hidden">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-        
-        {/* =======================================================================
-            LEFT COLUMN: HERO HEADLINE, SUBTITLE, CTAS, TRUST POINTS
-        ======================================================================= */}
-        <div className="lg:col-span-5 space-y-6 text-left z-10">
-          {/* Main Headline */}
-          <h1 className="text-4xl sm:text-5xl lg:text-[46px] xl:text-[50px] font-extrabold text-slate-900 tracking-tight leading-[1.12]">
-            Build Your Online Store.{' '}
-            <span className="text-blue-600 block mt-1">Sell Without the Complexity.</span>
-          </h1>
+    <section className="relative isolate overflow-hidden px-6 pb-20 pt-16 sm:pt-20 lg:pb-28">
+      <div
+        className="bg-grid-slate absolute inset-0 -z-10"
+        style={{ maskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%)', WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%)' }}
+        aria-hidden="true"
+      />
+      <div
+        className="absolute left-1/2 top-0 -z-10 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-blue-400/20 blur-[120px]"
+        aria-hidden="true"
+      />
 
-          {/* Subtitle */}
-          <p className="text-sm sm:text-base text-slate-600 max-w-lg font-normal leading-relaxed">
-            BitCommerce gives you everything you need to launch, manage and grow your online business—from products and orders to payments, delivery and analytics.
-          </p>
+      <div className="mx-auto max-w-4xl text-center">
+        <Link
+          href="/#integrations"
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 py-1 pl-1 pr-3 text-sm text-slate-600 shadow-sm backdrop-blur transition-colors hover:border-slate-300"
+        >
+          <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-medium text-white">Couriers</span>
+          <span className="hidden sm:inline">Book Steadfast, Pathao, RedX and CarryBee</span>
+          <span className="sm:hidden">Book 4 couriers from one page</span>
+          <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+        </Link>
 
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
-            <Link
-              href="/register"
-              className="w-full sm:w-auto px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
-            >
-              <span>Start Your Store — Free</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+        <h1 className="mt-8 text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl lg:text-7xl">
+          Sell online, from order <br className="hidden sm:block" />
+          to <span className="text-blue-600">doorstep</span>
+        </h1>
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600">
+          Take bKash, Nagad and card payments, book couriers from the order page, and keep stock right across warehouses.
+          One dashboard for your whole online shop in Bangladesh.
+        </p>
 
-            <Link
-              href="/#features"
-              className="w-full sm:w-auto px-5 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
-            >
-              <div className="w-4 h-4 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
-                <Play className="w-2.5 h-2.5 fill-blue-600 ml-0.5" />
-              </div>
-              <span>See How It Works</span>
-            </Link>
-          </div>
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            href="/register"
+            className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-7 text-sm font-medium text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.6)] transition-all hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:w-auto"
+          >
+            Create your store
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/#pricing"
+            className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-7 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:w-auto"
+          >
+            See pricing
+          </Link>
+        </div>
+        <p className="mt-5 text-sm text-slate-500">Free plan available. No developer needed.</p>
+      </div>
 
-          {/* Trust Checkmarks */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-5 pt-2 text-xs font-semibold text-slate-600">
-            <div className="flex items-center gap-1.5 bg-slate-50 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-full border border-slate-100 sm:border-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-              <span>No developer required</span>
-            </div>
-            <div className="flex items-center gap-1.5 bg-slate-50 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-full border border-slate-100 sm:border-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-              <span>Easy store setup</span>
-            </div>
-            <div className="flex items-center gap-1.5 bg-slate-50 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-full border border-slate-100 sm:border-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-              <span>Cancel anytime</span>
-            </div>
+      <div className="relative mx-auto mt-16 max-w-5xl lg:mt-20">
+        <FloatingNotice
+          title="bKash payment confirmed"
+          detail="#1048 · ৳1,850 via SSLCommerz"
+          icon={CheckCircle2}
+          tone="bg-emerald-50 text-emerald-600"
+          className="animate-float -left-16 top-24"
+        />
+        <FloatingNotice
+          title="Parcel booked with Steadfast"
+          detail="#1047 · tracking code added"
+          icon={Truck}
+          tone="bg-blue-50 text-blue-600"
+          className="animate-float-delayed -right-16 bottom-20"
+        />
+        <div className="[perspective:2000px]">
+          <div className="transition-transform duration-700 lg:[transform:rotateX(8deg)] lg:hover:[transform:rotateX(0deg)]">
+            <ProductPreview />
           </div>
         </div>
-
-        {/* =======================================================================
-            RIGHT COLUMN: EXACT RECREATED DASHBOARD + SMARTPHONE MOCKUP
-        ======================================================================= */}
-        <div className="lg:col-span-7 relative flex justify-center lg:justify-end">
-          <div className="relative w-full max-w-[660px]">
-            
-            {/* Ambient Lighting Glow */}
-            <div className="absolute -inset-4 bg-gradient-to-tr from-blue-500/15 via-indigo-500/10 to-teal-500/15 rounded-3xl blur-2xl -z-10" />
-
-            {/* 1. DESKTOP DASHBOARD WINDOW MOCKUP */}
-            <div className="w-full bg-white rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden flex flex-col">
-              
-              {/* Header Top Bar */}
-              <div className="bg-slate-900 px-4 py-2.5 flex items-center justify-between text-white border-b border-slate-800">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-md bg-blue-600 flex items-center justify-center text-white font-black text-xs">
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="font-extrabold text-xs tracking-tight">BitCommerce</span>
-                </div>
-
-                <div className="flex items-center gap-4 text-xs">
-                  <div className="hidden sm:flex items-center gap-1 text-[11px] text-blue-400 font-bold hover:underline cursor-pointer">
-                    <span>Visit Store</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Bell className="w-3.5 h-3.5 text-slate-400" />
-                    <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center">
-                      BH
-                    </div>
-                    <span className="text-[11px] font-bold hidden sm:inline">Belal Hossain</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Main Dashboard Layout (Dark Sidebar + Light Body) */}
-              <div className="flex bg-slate-50/70 min-h-[360px]">
-                
-                {/* Left Mini-Sidebar */}
-                <div className="w-36 bg-[#0f172a] p-3 text-slate-400 hidden sm:flex flex-col justify-between shrink-0">
-                  <div className="space-y-1">
-                    <div className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-[11px] flex items-center gap-2 shadow-xs">
-                      <BarChart2 className="w-3.5 h-3.5" />
-                      <span>Dashboard</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>Orders</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <Package className="w-3.5 h-3.5" />
-                      <span>Products</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <Users className="w-3.5 h-3.5" />
-                      <span>Customers</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <Boxes className="w-3.5 h-3.5" />
-                      <span>Inventory</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>Payments</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <Truck className="w-3.5 h-3.5" />
-                      <span>Courier</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <Megaphone className="w-3.5 h-3.5" />
-                      <span>Marketing</span>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300 font-medium text-[11px] flex items-center gap-2">
-                      <BarChart2 className="w-3.5 h-3.5" />
-                      <span>Analytics</span>
-                    </div>
-                  </div>
-                  <div className="pt-2 border-t border-slate-800 px-2.5 text-[10px] text-slate-400 flex items-center gap-1.5">
-                    <Settings className="w-3 h-3" />
-                    <span>Store Settings</span>
-                  </div>
-                </div>
-
-                {/* Dashboard Main Body */}
-                <div className="flex-1 p-4 space-y-4 pr-16 sm:pr-24">
-                  {/* Dashboard Title */}
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-slate-900">Dashboard</h3>
-                    <div className="flex items-center gap-1 text-[10px] bg-white border border-slate-200 px-2 py-0.5 rounded-md text-slate-600 font-bold">
-                      <span>Last 30 Days</span>
-                      <ChevronDown className="w-3 h-3 text-slate-400" />
-                    </div>
-                  </div>
-
-                  {/* 3 KPI Cards */}
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 shadow-2xs">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">Total Revenue</p>
-                      <p className="text-sm sm:text-base font-black text-slate-900 mt-0.5">৳ 2,45,000</p>
-                      <span className="text-[8px] font-bold text-emerald-600 flex items-center gap-0.5 mt-0.5">
-                        <TrendingUp className="w-2.5 h-2.5" /> +20.5%
-                      </span>
-                    </div>
-
-                    <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 shadow-2xs">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">Orders</p>
-                      <p className="text-sm sm:text-base font-black text-slate-900 mt-0.5">1,256</p>
-                      <span className="text-[8px] font-bold text-emerald-600 flex items-center gap-0.5 mt-0.5">
-                        <TrendingUp className="w-2.5 h-2.5" /> +15.2%
-                      </span>
-                    </div>
-
-                    <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 shadow-2xs">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">Customers</p>
-                      <p className="text-sm sm:text-base font-black text-slate-900 mt-0.5">1,024</p>
-                      <span className="text-[8px] font-bold text-emerald-600 flex items-center gap-0.5 mt-0.5">
-                        <TrendingUp className="w-2.5 h-2.5" /> +18.3%
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Revenue Overview Curve Chart */}
-                  <div className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-bold text-slate-900">Revenue Overview</span>
-                    </div>
-                    <div className="h-28 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={HERO_CHART_DATA} margin={{ top: 4, right: 4, left: -30, bottom: 0 }}>
-                          <defs>
-                            <linearGradient id="heroBlue" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25} />
-                              <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <XAxis dataKey="day" tick={{ fontSize: 8, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                          <YAxis tick={{ fontSize: 8, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                          <Area type="monotone" dataKey="val" stroke="#2563eb" strokeWidth={2} fill="url(#heroBlue)" dot={{ r: 3, fill: '#2563eb' }} />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  {/* Top Products Mini Table */}
-                  <div className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-900">Top Products</span>
-                    </div>
-                    <div className="space-y-1.5 text-[10px]">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-700">👕 Casual T-Shirt</span>
-                        <span className="font-bold text-slate-900">৳ 1,250</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-700">🧥 Denim Jacket</span>
-                        <span className="font-bold text-slate-900">৳ 2,450</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-700">👟 Sneakers</span>
-                        <span className="font-bold text-slate-900">৳ 3,200</span>
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-            </div>
-
-            {/* 2. FLOATING FRONT SMARTPHONE MOCKUP */}
-            <div className="absolute -right-3 -bottom-5 sm:-right-5 sm:-bottom-8 w-44 sm:w-52 bg-slate-950 rounded-[36px] p-2.5 shadow-2xl border-4 border-slate-800 transform rotate-1 hover:rotate-0 transition-transform duration-300 z-20">
-              {/* iPhone Bezel / Notch Screen */}
-              <div className="bg-white rounded-[28px] overflow-hidden text-slate-900 text-left">
-                
-                {/* Top Status Bar */}
-                <div className="bg-slate-900 text-white px-3.5 py-1.5 flex items-center justify-between text-[9px] font-bold">
-                  <span>9:41</span>
-                  {/* Dynamic Island */}
-                  <div className="w-12 h-3 bg-black rounded-full" />
-                  <span>5G</span>
-                </div>
-
-                {/* App Storefront Nav */}
-                <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold tracking-tight text-slate-900">Urban Style</span>
-                  <div className="flex items-center gap-1.5 text-slate-700">
-                    <Search className="w-3 h-3" />
-                    <div className="relative">
-                      <ShoppingBag className="w-3 h-3" />
-                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-blue-600 text-white text-[7px] font-bold rounded-full flex items-center justify-center">
-                        2
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* App Hero Banner */}
-                <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-3 text-center">
-                  <span className="text-[8px] font-bold uppercase tracking-widest text-blue-200">New Season</span>
-                  <p className="text-xs font-black tracking-tight leading-tight mt-0.5">NEW ARRIVALS</p>
-                  <span className="inline-block mt-1.5 px-2.5 py-0.5 bg-white text-blue-700 text-[8px] font-bold rounded-full shadow-2xs">
-                    Shop Now
-                  </span>
-                </div>
-
-                {/* Categories Row */}
-                <div className="p-2.5 border-b border-slate-100">
-                  <div className="flex justify-between items-center mb-1.5">
-                    <span className="text-[9px] font-bold text-slate-900">Categories</span>
-                    <span className="text-[8px] font-bold text-blue-600">View all</span>
-                  </div>
-                  <div className="flex justify-between text-[8px] text-slate-600 font-bold text-center">
-                    <div>
-                      <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-0.5">👕</div>
-                      <span>Men</span>
-                    </div>
-                    <div>
-                      <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-0.5">👗</div>
-                      <span>Women</span>
-                    </div>
-                    <div>
-                      <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-0.5">👟</div>
-                      <span>Shoes</span>
-                    </div>
-                    <div>
-                      <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-0.5">🎒</div>
-                      <span>Bags</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Best Sellers Grid */}
-                <div className="p-2.5 space-y-1.5 bg-slate-50/60">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[9px] font-bold text-slate-900">Best Sellers</span>
-                    <span className="text-[8px] font-bold text-blue-600">View all</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <div className="bg-white p-1.5 rounded-lg border border-slate-200/80 shadow-2xs">
-                      <div className="h-10 bg-blue-50 rounded flex items-center justify-center text-xs">
-                        👕
-                      </div>
-                      <p className="text-[8px] font-bold text-slate-900 truncate mt-1">Casual T-Shirt</p>
-                      <p className="text-[8px] font-extrabold text-blue-600">৳ 1,250</p>
-                    </div>
-                    <div className="bg-white p-1.5 rounded-lg border border-slate-200/80 shadow-2xs">
-                      <div className="h-10 bg-slate-100 rounded flex items-center justify-center text-xs">
-                        🧥
-                      </div>
-                      <p className="text-[8px] font-bold text-slate-900 truncate mt-1">Denim Jacket</p>
-                      <p className="text-[8px] font-extrabold text-blue-600">৳ 2,450</p>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-        </div>
-
       </div>
     </section>
   );

@@ -137,8 +137,8 @@ export function ResetPasswordForm() {
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Choose a new password</h2>
-      <p className="mt-1.5 text-sm text-slate-600">
+      <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Choose a new password</h2>
+      <p className="mt-2 text-sm text-slate-600">
         Enter the 6-digit code we emailed you. Changing your password signs you out on every device.
       </p>
 
@@ -211,7 +211,7 @@ export function ResetPasswordForm() {
               onClick={() => setShowPassword(prev => !prev)}
               aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
               aria-pressed={showPassword}
-              className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               {showPassword ? (
                 <EyeOff aria-hidden="true" className="h-4 w-4" />

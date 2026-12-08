@@ -11,45 +11,24 @@ import { FaqSection } from '@/components/landing/FaqSection';
 import { Footer } from '@/components/landing/Footer';
 import { MobileAppBottomNav } from '@/components/landing/MobileAppBottomNav';
 
-export const revalidate = 60; // Revalidate cache every 60 seconds
+export const revalidate = 60;
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white flex flex-col font-sans antialiased text-slate-900 selection:bg-blue-600 selection:text-white pb-20 md:pb-0">
-      {/* 1. Exact Navbar */}
+    <div className="flex min-h-screen flex-col bg-white pb-20 font-sans text-slate-900 antialiased selection:bg-blue-600 selection:text-white md:pb-0">
       <Navbar />
-
-      {/* 2. Exact Hero Section with 3D Mockup */}
-      <Hero />
-
-      {/* 3. Exact Metrics / Social Proof Strip */}
-      <MetricsStrip />
-
-      {/* 4. Exact Problem vs Solution (Spreadsheets to BitCommerce) */}
-      <ProblemSolutionSection />
-
-      {/* 5. Exact 8-Feature Showcase Grid */}
-      <FeaturesShowcase />
-
-      {/* 6. Exact Powerful Dashboard Showcase (Charts + Copy) */}
-      <DashboardShowcaseSection />
-
-      {/* 7. Exact Payments & Delivery Partners Strip */}
-      <IntegrationsSection />
-
-      {/* 8. Exact 4-Step How BitCommerce Works */}
-      <HowItWorksSection />
-
-      {/* 9. Exact Pricing Table Section */}
-      <Pricing />
-
-      {/* 10. FAQ / Help Section */}
-      <FaqSection />
-
-      {/* 11. Exact Royal Blue CTA Banner & Dark Navy Footer */}
+      <main className="flex-1">
+        <Hero />
+        <MetricsStrip />
+        <ProblemSolutionSection />
+        <FeaturesShowcase />
+        <DashboardShowcaseSection />
+        <IntegrationsSection />
+        <HowItWorksSection />
+        <Pricing />
+        <FaqSection />
+      </main>
       <Footer />
-
-      {/* 12. Ultra-Sleek Floating Native Mobile App Dock */}
       <MobileAppBottomNav />
     </div>
   );

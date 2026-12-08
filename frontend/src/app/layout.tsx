@@ -9,8 +9,8 @@ export const metadata: Metadata = {
       process.env.NEXT_PUBLIC_APP_URL ||
       'http://localhost:3000',
   ),
-  title: 'BitCommerce | Enterprise Multi-Tenant eCommerce Platform',
-  description: 'Enterprise Multi-Tenant eCommerce SaaS Platform for merchants in Bangladesh and worldwide.',
+  title: 'BitCommerce | Online store software for Bangladesh',
+  description: 'Take bKash, Nagad and card payments, book couriers and manage stock for your online shop in Bangladesh.',
   icons: {
     icon: '/icon.png',
     apple: '/icon.png',

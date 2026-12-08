@@ -1,10 +1,28 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CreditCard, HelpCircle, LayoutDashboard, Send } from 'lucide-react';
 import { Navbar } from '@/components/landing/Navbar';
 import { Footer } from '@/components/landing/Footer';
+import { MobileAppBottomNav } from '@/components/landing/MobileAppBottomNav';
+import { PageHero } from '@/components/landing/PageHero';
+import { Reveal } from '@/components/landing/Reveal';
 import { useSubmitContactMessageMutation } from '@/features/admin/api/adminApi';
-import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare } from 'lucide-react';
+
+const SUBJECTS = ['General question', 'Setting up my store', 'Payments or couriers', 'Plans and billing'];
+
+const SHORTCUTS: { title: string; desc: string; href: string; icon: LucideIcon }[] = [
+  { title: 'Common questions', desc: 'Setup, payments, couriers and data', href: '/#faq', icon: HelpCircle },
+  { title: 'Plans and prices', desc: 'Compare the free and paid plans', href: '/#pricing', icon: CreditCard },
+  { title: 'Already selling with us?', desc: 'Sign in to your dashboard', href: '/login', icon: LayoutDashboard },
+];
+
+const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
+const inputClass =
+  'h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/10';
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -13,13 +31,13 @@ export default function ContactPage() {
     name: '',
     email: '',
     phone: '',
-    subject: 'General Inquiry',
+    subject: SUBJECTS[0],
     message: '',
   });
 
   const [submitContactMessage, { isLoading }] = useSubmitContactMessageMutation();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -32,183 +50,178 @@ export default function ContactPage() {
         message: formData.message,
       }).unwrap();
       setSubmitted(true);
-    } catch (err: any) {
-      setErrorMsg(err?.data?.message || 'Failed to send message. Please try again.');
+    } catch (err: unknown) {
+      const message = (err as { data?: { message?: string | string[] } })?.data?.message;
+      setErrorMsg(
+        (Array.isArray(message) ? message[0] : message) || 'Your message could not be sent. Please try again.',
+      );
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900 selection:bg-blue-600 selection:text-white">
+    <div className="flex min-h-screen flex-col bg-white pb-20 font-sans text-slate-900 antialiased md:pb-0">
       <Navbar />
 
-      <main className="flex-1 py-16 px-6 max-w-6xl mx-auto w-full space-y-12">
-        {/* Header Hero */}
-        <div className="text-center max-w-3xl mx-auto space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
-            Get In Touch
-          </span>
-          <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            We’d Love To Hear From You
-          </h1>
-          <p className="text-slate-600 text-base">
-            Have a question about BitCommerce merchant plans, MFS integration, or custom enterprise solutions? Our Dhaka team is ready to help.
-          </p>
-        </div>
+      <main className="flex-1">
+        <PageHero
+          eyebrow="Contact"
+          title="Talk to the BitCommerce team"
+          description="Questions about setting up your store, payments, couriers or plans. Send us a message and we will reply by email."
+        />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Contact Details Column */}
-          <div className="space-y-6 md:col-span-1">
-            <div className="solid-card p-6 rounded-2xl space-y-3">
-              <div className="p-2.5 bg-blue-50 w-fit rounded-xl border border-blue-100 text-blue-600">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-slate-900 text-base">Headquarters</h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                Level 12, Gulshan Avenue Tower, Block C, Gulshan 2, Dhaka-1212, Bangladesh.
-              </p>
-            </div>
-
-            <div className="solid-card p-6 rounded-2xl space-y-3">
-              <div className="p-2.5 bg-emerald-50 w-fit rounded-xl border border-emerald-100 text-emerald-600">
-                <Phone className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-slate-900 text-base">Hotline & Support</h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                +880 9600-EASYBD (3279)<br />
-                Mon - Sat: 9:00 AM - 8:00 PM
-              </p>
-            </div>
-
-            <div className="solid-card p-6 rounded-2xl space-y-3">
-              <div className="p-2.5 bg-indigo-50 w-fit rounded-xl border border-indigo-100 text-indigo-600">
-                <Mail className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-slate-900 text-base">Email Us</h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                support@bitcommerce.com<br />
-                sales@bitcommerce.com
-              </p>
-            </div>
-          </div>
-
-          {/* Interactive Form Column */}
-          <div className="solid-card p-8 rounded-3xl md:col-span-2 space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
-                <MessageSquare className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-900">Send Us A Message</h2>
-                <p className="text-slate-500 text-xs">Fill out the form below and we will respond within 2 hours.</p>
-              </div>
-            </div>
-
-            {submitted ? (
-              <div className="p-8 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-                <h3 className="text-xl font-bold text-slate-900">Thank You! Message Sent</h3>
-                <p className="text-xs text-slate-600">
-                  Our merchant support team has received your message and will reach out to you shortly.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                      Your Full Name
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="e.g. Rahim Ahmed"
-                      className="w-full px-4 py-3 solid-input rounded-xl text-slate-900 text-sm placeholder-slate-400"
+        <section className="px-6 pb-24 lg:pb-32">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-12">
+            <Reveal className="space-y-3 lg:col-span-4">
+              {SHORTCUTS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.href}
+                    className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-blue-200 hover:shadow-md"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                      <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-slate-900">{item.title}</span>
+                      <span className="mt-0.5 block text-sm text-slate-500">{item.desc}</span>
+                    </span>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600"
+                      aria-hidden="true"
                     />
-                  </div>
+                  </Link>
+                );
+              })}
+            </Reveal>
 
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="merchant@example.com"
-                      className="w-full px-4 py-3 solid-input rounded-xl text-slate-900 text-sm placeholder-slate-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                      Phone Number
-                    </label>
-                    <input
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="+8801700000000"
-                      className="w-full px-4 py-3 solid-input rounded-xl text-slate-900 text-sm placeholder-slate-400"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                      Inquiry Subject
-                    </label>
-                    <select
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full px-4 py-3 solid-input rounded-xl text-slate-900 text-sm bg-white"
-                    >
-                      <option value="General Inquiry">General Inquiry</option>
-                      <option value="Merchant Onboarding">Merchant Onboarding</option>
-                      <option value="bKash / Nagad Integration">bKash / Nagad Integration</option>
-                      <option value="Enterprise Custom Plan">Enterprise Custom Plan</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Your Message
-                  </label>
-                  <textarea
-                    required
-                    rows={4}
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Tell us about your business or question..."
-                    className="w-full px-4 py-3 solid-input rounded-xl text-slate-900 text-sm placeholder-slate-400 resize-none"
-                  />
-                </div>
-
-                {errorMsg && (
-                  <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
-                    {errorMsg}
+            <Reveal
+              delay={120}
+              className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_32px_64px_-32px_rgba(15,23,42,0.25)] ring-1 ring-slate-900/5 sm:p-10 lg:col-span-8"
+            >
+              {submitted ? (
+                <div className="py-10 text-center" role="status">
+                  <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+                  </span>
+                  <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">Message sent</h2>
+                  <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
+                    Thanks for writing. We will reply to {formData.email} by email.
                   </p>
-                )}
+                </div>
+              ) : (
+                <>
+                  <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Send a message</h2>
+                  <p className="mt-2 text-sm text-slate-600">All fields are required unless marked optional</p>
 
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-md shadow-blue-600/20 text-sm active:scale-95"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{isLoading ? 'Sending...' : 'Send Message'}</span>
-                </button>
-              </form>
-            )}
+                  <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="contact-name" className={labelClass}>
+                          Full name
+                        </label>
+                        <input
+                          id="contact-name"
+                          type="text"
+                          required
+                          autoComplete="name"
+                          value={formData.name}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                          placeholder="Rahim Uddin"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="contact-email" className={labelClass}>
+                          Email
+                        </label>
+                        <input
+                          id="contact-email"
+                          type="email"
+                          required
+                          autoComplete="email"
+                          value={formData.email}
+                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          placeholder="you@yourstore.com"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="contact-phone" className={labelClass}>
+                          Mobile number <span className="font-normal text-slate-500">(optional)</span>
+                        </label>
+                        <input
+                          id="contact-phone"
+                          type="tel"
+                          autoComplete="tel"
+                          value={formData.phone}
+                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                          placeholder="01712345678"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="contact-subject" className={labelClass}>
+                          Topic
+                        </label>
+                        <select
+                          id="contact-subject"
+                          value={formData.subject}
+                          onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                          className={inputClass}
+                        >
+                          {SUBJECTS.map((subject) => (
+                            <option key={subject} value={subject}>
+                              {subject}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="contact-message" className={labelClass}>
+                        Message
+                      </label>
+                      <textarea
+                        id="contact-message"
+                        required
+                        rows={5}
+                        value={formData.message}
+                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                        placeholder="Tell us about your shop and your question"
+                        className={`${inputClass} h-auto resize-none py-3`}
+                      />
+                    </div>
+
+                    {errorMsg && (
+                      <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800">
+                        {errorMsg}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-medium text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.6)] transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Send className="h-4 w-4" aria-hidden="true" />
+                      {isLoading ? 'Sending' : 'Send message'}
+                    </button>
+                  </form>
+                </>
+              )}
+            </Reveal>
           </div>
-        </div>
+        </section>
       </main>
 
       <Footer />
+      <MobileAppBottomNav />
     </div>
   );
 }

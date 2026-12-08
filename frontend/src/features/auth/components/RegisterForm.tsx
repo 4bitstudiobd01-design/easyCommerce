@@ -171,8 +171,8 @@ export function RegisterForm() {
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Create your store</h2>
-      <p className="mt-1.5 text-sm text-slate-600">Your account and your store, set up in one step</p>
+      <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Create your store</h2>
+      <p className="mt-2 text-sm text-slate-600">Your account and your store, set up in one step</p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8">
         {errorMsg && (
@@ -213,7 +213,7 @@ export function RegisterForm() {
 
             <div>
               <label htmlFor="phone" className={authLabelClass}>Mobile number{optional}</label>
-              <div className="flex h-10 overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors duration-150 hover:border-slate-400 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20">
+              <div className="flex h-11 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-colors duration-150 hover:border-slate-300 focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/10">
                 <span className="flex items-center border-r border-slate-200 bg-slate-50 px-3 text-sm text-slate-600 tabular-nums">
                   +880
                 </span>
@@ -248,7 +248,7 @@ export function RegisterForm() {
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                 </button>
@@ -277,7 +277,7 @@ export function RegisterForm() {
 
             <div>
               <label htmlFor="subdomain" className={authLabelClass}>Store address</label>
-              <div className="flex h-10 overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors duration-150 hover:border-slate-400 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20">
+              <div className="flex h-11 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-colors duration-150 hover:border-slate-300 focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/10">
                 <input
                   id="subdomain"
                   type="text"

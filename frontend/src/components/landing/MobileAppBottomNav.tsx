@@ -111,7 +111,7 @@ export function MobileAppBottomNav() {
         {mounted && isAuthenticated ? (
           <Link
             href="/dashboard"
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold py-2 px-3.5 rounded-full shadow-lg shadow-blue-600/40 active:scale-90 transition-transform"
+            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold py-2 px-3.5 rounded-full active:scale-90 transition-transform"
           >
             <Store className="w-3.5 h-3.5" />
             <span>App</span>
@@ -119,7 +119,7 @@ export function MobileAppBottomNav() {
         ) : (
           <Link
             href="/register"
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold py-2 px-3.5 rounded-full shadow-lg shadow-blue-600/40 active:scale-90 transition-transform"
+            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold py-2 px-3.5 rounded-full active:scale-90 transition-transform"
           >
             <Rocket className="w-3.5 h-3.5" />
             <span>Start</span>

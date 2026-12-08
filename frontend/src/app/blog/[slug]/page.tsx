@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Navbar } from '@/components/landing/Navbar';
 import { Footer } from '@/components/landing/Footer';
+import { MobileAppBottomNav } from '@/components/landing/MobileAppBottomNav';
 import { ArrowLeft, Clock, ArrowRight } from 'lucide-react';
 
 export const revalidate = 3600;
@@ -83,98 +84,97 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
   const paragraphs = post.content.split(/\n\s*\n/).filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col font-sans antialiased text-slate-900">
+    <div className="flex min-h-screen flex-col bg-white pb-20 font-sans text-slate-900 antialiased md:pb-0">
       <Navbar />
 
-      <main className="flex-1 px-6 py-12">
-        <article className="max-w-3xl mx-auto">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>All articles</span>
-          </Link>
+      <main className="flex-1">
+        <header className="relative isolate overflow-hidden px-6 pb-12 pt-12 sm:pt-16">
+          <div
+            className="bg-grid-slate absolute inset-0 -z-10"
+            style={{
+              maskImage: 'radial-gradient(ellipse 70% 80% at 50% 0%, #000 40%, transparent 100%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 70% 80% at 50% 0%, #000 40%, transparent 100%)',
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute left-1/2 top-0 -z-10 h-[360px] w-[760px] -translate-x-1/2 rounded-full bg-blue-400/20 blur-[120px]"
+            aria-hidden="true"
+          />
+          <div className="mx-auto max-w-3xl">
+            <Link
+              href="/blog"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              All articles
+            </Link>
 
-          <header className="mt-6 space-y-4">
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-500">
-              <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full border border-blue-100">
+            <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+              <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/15">
                 {post.category}
               </span>
               <span>{formatDate(post.publishedAt)}</span>
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
+              <span className="flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 {post.readingMinutes} min read
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight text-balance">
+            <h1 className="mt-6 text-4xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl">
               {post.title}
             </h1>
 
-            {post.excerpt && (
-              <p className="text-base text-slate-600 leading-relaxed">{post.excerpt}</p>
-            )}
+            {post.excerpt && <p className="mt-6 text-lg leading-relaxed text-slate-600">{post.excerpt}</p>}
 
-            <div className="flex items-center gap-2.5 pt-2 border-t border-slate-100">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center mt-4">
+            <div className="mt-8 flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b from-blue-500 to-blue-700 text-sm font-medium text-white">
                 {post.authorName.charAt(0)}
-              </div>
-              <span className="text-xs font-bold text-slate-700 mt-4">{post.authorName}</span>
+              </span>
+              <span className="text-sm font-medium text-slate-700">{post.authorName}</span>
             </div>
-          </header>
-
-          <div className="mt-8 space-y-5">
-            {paragraphs.map((paragraph, index) => (
-              <p key={index} className="text-sm sm:text-[15px] text-slate-700 leading-[1.75]">
-                {paragraph}
-              </p>
-            ))}
           </div>
+        </header>
 
-          {related.length > 0 && (
-            <section className="mt-14 pt-8 border-t border-slate-200">
-              <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide">
-                Related reading
-              </h2>
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {related.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/blog/${item.slug}`}
-                    className="group block bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-blue-300 hover:shadow-md transition-all"
-                  >
-                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition-colors leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs text-slate-600 line-clamp-2">{item.excerpt}</p>
-                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-blue-600">
-                      Read
-                      <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
+        <article className="px-6 pb-24 lg:pb-32">
+          <div className="mx-auto max-w-3xl border-t border-slate-200 pt-10">
+            <div className="space-y-6">
+              {paragraphs.map((paragraph, index) => (
+                <p key={index} className="text-[17px] leading-[1.8] text-slate-700">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
 
-          <div className="mt-14 bg-blue-600 rounded-2xl p-7 text-center">
-            <h2 className="text-lg font-extrabold text-white">Ready to start selling?</h2>
-            <p className="mt-1.5 text-xs text-blue-100">
-              Launch your store with payments and courier booking built in.
-            </p>
-            <Link
-              href="/register"
-              className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-white text-blue-700 font-bold text-xs rounded-xl hover:bg-blue-50 transition-colors"
-            >
-              <span>Start free</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            {related.length > 0 && (
+              <section className="mt-16 border-t border-slate-200 pt-10">
+                <h2 className="text-xl font-semibold tracking-tight text-slate-900">Related reading</h2>
+                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {related.map((item) => (
+                    <Link
+                      key={item.id}
+                      href={`/blog/${item.slug}`}
+                      className="group block rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+                    >
+                      <h3 className="text-base font-semibold leading-snug text-slate-900 transition-colors group-hover:text-blue-700">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-2 text-sm text-slate-600">{item.excerpt}</p>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-blue-700">
+                        Read
+                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         </article>
       </main>
 
       <Footer />
+      <MobileAppBottomNav />
     </div>
   );
 }
